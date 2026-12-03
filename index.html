@@ -208,6 +208,8 @@ function load(){
   ['today','week','long'].forEach(function(k){ if(!Array.isArray(S.tasks[k])) S.tasks[k]=[]; });
   ['prio','goals','dreams'].forEach(function(k){ if(!Array.isArray(S.star[k])) S.star[k]=[]; });
   if(!Array.isArray(S.customPlants)) S.customPlants=[];
+  if(!Array.isArray(S.gratitude)) S.gratitude=[];
+  S.gratitude=S.gratitude.filter(function(g){ return g.d>=WEEK; });   // weekly reset, Sunday to Sunday
   if(!S.plants||S.plants.week!==WEEK) S.plants={week:WEEK,items:[]};   // weekly reset, Sunday to Sunday
   var cut=new Date(NOW); cut.setDate(cut.getDate()-45); var ck=dkey(cut);
   for(var d in S.days) if(d<ck) delete S.days[d];
@@ -715,11 +717,11 @@ function renderTasks(){
 
 /* ============ gratitude ============ */
 function renderGrat(){
-  $('grat').innerHTML='<header><h2>Gratitude</h2><span class="small mute">'+S.gratitude.length+' moments</span></header>'+
+  $('grat').innerHTML='<header><h2>Gratitude</h2><span class="small mute">'+S.gratitude.length+' this week</span></header>'+
     '<form class="add" data-f="grat" style="margin:0 0 10px"><input type="text" name="t" maxlength="200" placeholder="I am grateful for…" autocomplete="off" aria-label="Gratitude entry"><button class="btn primary" type="submit">Add</button></form>'+
     '<ul class="list">'+(S.gratitude.slice(0,30).map(function(g){
       return '<li><span class="t">'+esc(g.t)+'<br><span class="small mute">'+fmtDay(g.d+'T12:00:00')+'</span></span><button class="x" data-a="grat-del" data-id="'+g.id+'" aria-label="Delete entry">×</button></li>';
-    }).join('')||'<li class="empty">Your list of small wonders starts here.</li>')+'</ul>';
+    }).join('')||'<li class="empty">A fresh week — your list of small wonders starts here.</li>')+'</ul>';
 }
 
 /* ============ north star ============ */
