@@ -88,6 +88,12 @@ details .chips{padding:2px 0 14px}
 .score{font-family:var(--serif);font-style:italic;font-size:30px}
 /* horoscope */
 .horo p{font-size:15.5px}
+details.key-d{border-top:0;margin-bottom:4px}
+details.key-d summary.keyt{display:inline-flex;align-items:center;gap:8px;min-height:44px;justify-content:flex-start;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+details.key-d summary.keyt::after{content:'';display:block;box-sizing:content-box;padding:0;line-height:0;text-align:left;width:7px;height:7px;min-width:7px;max-width:7px;max-height:7px;font-size:0;margin:0 4px 0 2px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(-45deg);transition:transform .2s;flex:none}
+details.key-d[open] summary.keyt::after{content:'';transform:rotate(45deg)}
+details.key-d[open] summary.keyt{background:rgba(244,196,104,.12)}
+details.key-d .asp-body{background:var(--bg2);border-radius:16px;padding:4px 14px 12px;margin:0 0 14px}
 .keyt{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--gold);border:1px solid rgba(244,196,104,.5);border-radius:99px;padding:5px 12px;margin-bottom:12px}
 .affirm{font-family:var(--hand);font-size:29px;line-height:1.15;color:var(--rose);margin:16px 0 14px;font-weight:500}
 .crystal{display:flex;gap:11px;align-items:flex-start;padding:8px 0}
@@ -401,7 +407,8 @@ function renderHoro(){
   if(names.indexOf(e)<0) names.push(e);
   var whyP='for '+planet+' — ', whyM='for the '+SIGNS[moonS]+' Moon — ';
   $('horo').innerHTML='<header><h2>Today\'s horoscope</h2><button class="btn" data-a="regen">↻ Another</button></header>'+
-    '<div class="keyt">KEY TRANSIT · '+label+'</div>'+
+    (k ? '<details class="key-d"><summary class="keyt" data-a="asp" data-i="'+TRANSITS.indexOf(k)+'"><span>KEY TRANSIT · '+label+'</span></summary><div class="asp-body"></div></details>'
+       : '<div class="keyt">KEY TRANSIT · '+label+'</div>')+
     '<p>'+esc(s1)+'</p><p>'+esc(s2)+'</p><p>'+esc(s3)+'</p><p>'+esc(s4)+'</p>'+
     '<div class="affirm">“'+esc(aff)+'”</div>'+
     '<div class="eyebrow">Crystals for today</div>'+
