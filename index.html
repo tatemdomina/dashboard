@@ -167,6 +167,7 @@ footer{text-align:center;color:var(--mute);font-size:12px;margin-top:26px}
   <section class="card" id="star"></section>
   <section class="card" id="values"></section>
   <section class="card" id="forme"></section>
+  <section class="card" id="good"></section>
   <section class="card" id="forus"></section>
   <section class="card" id="sunday"></section>
   <section class="card" id="natal"></section>
@@ -733,7 +734,7 @@ function renderValues(){
 var FEED={t:0,items:{},yt:{}};
 try{ var fc=JSON.parse(localStorage.getItem(FKEY)||'null'); if(fc&&fc.items) FEED=fc; if(!FEED.yt) FEED.yt={}; }catch(e){}
 function saveFeed(){ try{ localStorage.setItem(FKEY,JSON.stringify(FEED)); }catch(e){} }
-var BLOCK=/\b(trump|biden|harris|election|politic\w*|congress|senate|democrat\w*|republican\w*|war|shooting|collapse|outrage|scandal|doom|apocalyp\w*|terror\w*|cia|fbi|uap|alien\w*|government|murder|crime)\b/i;
+var BLOCK=/\b(trump|vance|biden|harris|election|politic\w*|tariff\w*|lawsuit|deport\w*|gaza|ukraine|israel|russia|ice raid\w*|congress|senate|democrat\w*|republican\w*|war|shooting|collapse|outrage|scandal|doom|apocalyp\w*|terror\w*|cia|fbi|uap|alien\w*|government|murder|crime)\b/i;
 var WELL=/(heal|gut|anxi|trauma|sleep|nervous system|mental health|stress|grief|therap|meditat|brain|hormon|menopaus|emotion|mindful|burnout|attachment|wellness|health|nutrition|breath|depress|adhd|self[- ]love|boundar|inflammat|longevity|exercise|diet|addict|relationship|parent|intuition|mind|body|love|happi|joy|habit)/i;
 function yts(q){ return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAI%253D'; }
 var SRC_ME=[
@@ -745,7 +746,12 @@ var SRC_ME=[
  {id:'lepera',name:'Dr. Nicole LePera',pod:'SelfHealers Soundboard',match:/selfhealers/i,link:yts('The Holistic Psychologist Nicole LePera')},
  {id:'mayim',name:'Mayim Bialik\'s Breakdown · wellness only',pod:'Mayim Bialik\'s Breakdown',match:/mayim/i,well:true,link:'https://podcasts.apple.com/us/search?term='+encodeURIComponent('Mayim Bialik\'s Breakdown')}
 ];
-var SRC_EZRA={id:'ezra',name:'The Ezra Klein Show',pod:'The Ezra Klein Show',match:/ezra klein/i,nofilter:true,link:'https://www.nytimes.com/column/ezra-klein-podcast'};
+var SRC_GOOD=[
+ {id:'gnn',name:'Good News Network',rss:'https://www.goodnewsnetwork.org/feed/',link:'https://www.goodnewsnetwork.org/'},
+ {id:'posnews',name:'Positive News',rss:'https://www.positive.news/feed/',link:'https://www.positive.news/'},
+ {id:'rtbc',name:'Reasons to be Cheerful',rss:'https://reasonstobecheerful.world/feed/',link:'https://reasonstobecheerful.world/'},
+ {id:'optimist',name:'The Optimist Daily',rss:'https://www.optimistdaily.com/feed/',link:'https://www.optimistdaily.com/'}
+];
 function jsonp(url){
   return new Promise(function(res,rej){
     var cb='__jp'+uid(), s=document.createElement('script'), to=setTimeout(function(){done();rej(new Error('timeout'));},12000);
@@ -761,6 +767,17 @@ function getText(url){
 }
 function getJSON(url){ return getText(url).then(JSON.parse); }
 var PROXY='https://api.allorigins.win/raw?url=';
+var PROXY2='https://api.codetabs.com/v1/proxy/?quest=';
+function viaProxy(u){ return getText(PROXY+encodeURIComponent(u)).catch(function(){ return getText(PROXY2+encodeURIComponent(u)); }); }
+function loadRSS(src){
+  return viaProxy(src.rss).then(function(x){
+    var doc=new DOMParser().parseFromString(x,'text/xml'), out=[], es=doc.getElementsByTagName('item');
+    function tx(e,n){ var el=e.getElementsByTagName(n)[0]; return el?(el.textContent||'').trim():''; }
+    for(var i=0;i<es.length;i++){ var e=es[i]; out.push({t:tx(e,'title'),u:tx(e,'link'),d:tx(e,'pubDate')||tx(e,'dc:date')}); }
+    if(!out.length) throw new Error('empty');
+    return out;
+  });
+}
 function recent(iso){ var t=new Date(iso).getTime(); return t && (Date.now()-t) < 7*86400000 && t<=Date.now()+86400000; }
 function loadPod(src){
   return jsonp('https://itunes.apple.com/search?media=podcast&entity=podcast&limit=5&term='+encodeURIComponent(src.pod)).then(function(r){
@@ -785,8 +802,8 @@ function loadYT(src){
   });
 }
 function loadSrc(src){
-  return (src.pod?loadPod(src):loadYT(src)).then(function(items){
-    FEED.items[src.id]=items.filter(function(x){ return x.t && /^https:\/\//.test(x.u||'') && recent(x.d) && (src.nofilter || !BLOCK.test(x.t)) && (!src.well || WELL.test(x.t)); }).slice(0,4);
+  return (src.rss?loadRSS(src):src.pod?loadPod(src):loadYT(src)).then(function(items){
+    FEED.items[src.id]=items.filter(function(x){ return x.t && /^https:\/\//.test(x.u||'') && recent(x.d) && (src.nofilter || !BLOCK.test(x.t)) && (!src.well || WELL.test(x.t)); }).slice(0,src.rss?8:4);
   }).catch(function(){ if(!FEED.items[src.id]) FEED.items[src.id]=null; });
 }
 function feedHTML(src){
@@ -796,6 +813,24 @@ function feedHTML(src){
   else if(!it.length) body='<div class="empty">Nothing new in the last 7 days.</div>';
   else body=it.map(function(x){return '<a class="item" href="'+esc(x.u)+'" target="_blank" rel="noopener" data-track="1" data-src="'+esc(src.name)+'" data-title="'+esc(x.t)+'">'+esc(x.t)+'<span>'+fmtDay(x.d)+'</span></a>';}).join('');
   return '<div class="feed-src"><div class="name"><span>'+esc(src.name)+'</span><a href="'+esc(src.link)+'" target="_blank" rel="noopener" data-track="1" data-src="'+esc(src.name)+'" data-title="Latest from '+esc(src.name)+'">Latest ↗</a></div>'+body+'</div>';
+}
+function renderGood(){
+  var lists=SRC_GOOD.map(function(s){ return (FEED.items[s.id]||[]).map(function(x){ return {t:x.t,u:x.u,d:x.d,src:s.name,ts:new Date(x.d).getTime()}; }); });
+  var pending=SRC_GOOD.some(function(s){return FEED.items[s.id]===undefined;}), failed=SRC_GOOD.every(function(s){return FEED.items[s.id]===null;});
+  var all=[].concat.apply([],lists).sort(function(a,b){return b.ts-a.ts;});
+  var fresh=all.filter(function(x){return Date.now()-x.ts<3*86400000;});
+  var pool=fresh.length>=4?fresh:all, pick=[], used={}, perSrc={};
+  // newest first, but no more than 2 from one outlet so it stays varied
+  pool.forEach(function(x){ var k=x.t.toLowerCase(); if(pick.length<6 && !used[k] && (perSrc[x.src]||0)<2){ used[k]=1; perSrc[x.src]=(perSrc[x.src]||0)+1; pick.push(x); } });
+  pool.forEach(function(x){ var k=x.t.toLowerCase(); if(pick.length<6 && !used[k]){ used[k]=1; pick.push(x); } });
+  var body;
+  if(pick.length) body=pick.map(function(x){return '<a class="item" href="'+esc(x.u)+'" target="_blank" rel="noopener" data-track="1" data-src="'+esc(x.src)+'" data-title="'+esc(x.t)+'">'+esc(x.t)+'<span>'+esc(x.src)+' · '+fmtDay(x.d)+'</span></a>';}).join('');
+  else if(pending) body='<div class="empty">Gathering bright spots…</div>';
+  else if(failed) body='<div class="empty">Couldn\'t fetch stories right now — the links below go straight to the good stuff.</div>';
+  else body='<div class="empty">No new stories in the last few days — the links below have more.</div>';
+  $('good').innerHTML='<header><h2>Good news</h2><button class="btn" data-a="feed-refresh">↻ Refresh</button></header>'+
+    '<p class="small mute">Bright spots and solutions from around the world · no politics, doom or outrage</p>'+body+
+    '<p class="small" style="margin:12px 0 0;line-height:2">'+SRC_GOOD.map(function(s){return '<a href="'+s.link+'" target="_blank" rel="noopener" data-track="1" data-src="'+esc(s.name)+'" data-title="Latest from '+esc(s.name)+'" style="white-space:nowrap">'+esc(s.name)+' ↗</a>';}).join(' &nbsp;·&nbsp; ')+'</p>';
 }
 function renderForMe(){
   $('forme').innerHTML='<header><h2>For me</h2><button class="btn" data-a="feed-refresh">↻ Refresh</button></header><p class="small mute">Headlines only · last 7 days · no politics, doom or outrage</p>'+SRC_ME.map(feedHTML).join('');
@@ -837,15 +872,15 @@ function renderForUs(){
     TEAMS.map(teamHTML).join('')+
     '<div class="star"><div class="eyebrow c-coral"><span class="glyph">'+SG[8]+'</span> Your Sagittarius vibe</div><p style="margin-top:6px">'+VIBE.Sag[di%7]+'</p>'+
     '<div class="eyebrow c-aqua"><span class="glyph">'+SG[6]+'</span> Matt\'s Libra vibe</div><p style="margin-top:6px">'+VIBE.Lib[(di+3)%7]+' '+tone+'</p>'+
-    '<div class="eyebrow c-rose">Synastry note</div><p style="margin:6px 0 0">'+SYN[di%3]+'</p></div>'+
-    '<div style="height:8px"></div>'+feedHTML(SRC_EZRA);
+    '<div class="eyebrow c-rose">Synastry note</div><p style="margin:6px 0 0">'+SYN[di%3]+'</p></div>';
 }
 function loadFeeds(force){
-  var all=SRC_ME.concat([SRC_EZRA]);
-  if(!force && Date.now()-FEED.t<3*3600000 && all.every(function(s){return FEED.items[s.id]!==undefined;})){ renderForMe(); renderForUs(); return Promise.resolve(); }
+  var all=SRC_ME.concat(SRC_GOOD);
+  function paint(){ renderForMe(); renderGood(); }
+  if(!force && Date.now()-FEED.t<3*3600000 && all.every(function(s){return FEED.items[s.id]!==undefined;})){ paint(); return Promise.resolve(); }
   if(force){ FEED.items={}; }
-  renderForMe(); renderForUs();
-  return Promise.all(all.map(function(s){ return loadSrc(s).then(function(){ renderForMe(); renderForUs(); }); })).then(function(){
+  paint();
+  return Promise.all(all.map(function(s){ return loadSrc(s).then(paint); })).then(function(){
     if(all.some(function(s){return FEED.items[s.id];})) FEED.t=Date.now();
     saveFeed();
   });
@@ -968,7 +1003,7 @@ $('reflText').addEventListener('blur',function(){ day().reflection=this.value; s
 
 /* ============ boot ============ */
 function renderAll(){
-  renderMast(); renderBanner(); renderHoro(); renderIntent(); renderSky(); renderMood(); renderWater(); renderPlants(); renderHabits(); renderTasks(); renderGrat(); renderStar(); renderValues(); renderForMe(); renderForUs(); renderSunday(); renderNatal();
+  renderMast(); renderBanner(); renderHoro(); renderIntent(); renderSky(); renderMood(); renderWater(); renderPlants(); renderHabits(); renderTasks(); renderGrat(); renderStar(); renderValues(); renderForMe(); renderGood(); renderForUs(); renderSunday(); renderNatal();
   $('reflText').value=day().reflection||'';
 }
 function boot(){
